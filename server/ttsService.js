@@ -1,49 +1,110 @@
+/**
+ * ttsService.js — Text-to-Speech service using msedge-tts
+ *
+ * Generates MP3 audio files for video scene narration.
+ * Returns audio file path and exact duration in seconds.
+ */
+
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import fs from 'fs';
 import path from 'path';
-import { TTS_CONFIG, PATHS, SERVER_CONFIG } from '../config/config.js';
+import { fileURLToPath } from 'url';
+
+// mp3-duration is a CommonJS module
+import { createRequire } from 'module';
+const require = createRequire(import.meta.url);
+const mp3Duration = require('mp3-duration');
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+const TTS_VOICE = 'en-US-AriaNeural';
+const TTS_FORMAT = 'AUDIO_24KHZ_48KBITRATE_MONO_MP3';
+const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 
 /**
- * Generate TTS audio for intro text
- * @param {string} introText - Text to convert to speech
- * @param {number} port - Server port for URL generation
- * @returns {Promise<string>} Public URL to the audio file
+ * Get MP3 duration in seconds (Promise wrapper)
  */
-async function generateIntroAudio(introText, port) {
-    if (!introText || typeof introText !== 'string') {
+function getMP3Duration(filePath) {
+    return new Promise((resolve, reject) => {
+        mp3Duration(filePath, (err, duration) => {
+            if (err) reject(err);
+            else resolve(duration);
+        });
+    });
+}
+
+/**
+ * Generate TTS audio for a single scene
+ * @param {string} text - Text to convert to speech
+ * @param {string} outputPath - Absolute path to save the MP3 file
+ * @returns {Promise<{filePath: string, durationSec: number, durationInFrames: number}>}
+ */
+export async function generateSceneAudio(text, outputPath) {
+    if (!text || typeof text !== 'string' || text.trim().length === 0) {
         return null;
     }
 
+    const tts = new MsEdgeTTS();
+    const format = OUTPUT_FORMAT[TTS_FORMAT];
+
+    if (!format) {
+        throw new Error(`TTS format not found: ${TTS_FORMAT}`);
+    }
+
+    await tts.setMetadata(TTS_VOICE, format);
+
+    // Ensure output directory exists
+    const outputDir = path.dirname(outputPath);
+    fs.mkdirSync(outputDir, { recursive: true });
+
+    // msedge-tts toFile writes to a directory, creating audio.mp3
+    const tempDir = outputPath + '_tmp';
+    fs.mkdirSync(tempDir, { recursive: true });
+
     try {
-        const tts = new MsEdgeTTS();
+        await tts.toFile(tempDir, text);
 
-        // Convert config name to OUTPUT_FORMAT enum
-        const formatKey = TTS_CONFIG.OUTPUT_FORMAT;
-        const format = OUTPUT_FORMAT[formatKey];
-
-        if (!format) {
-            console.warn(`⚠️  TTS format not found: ${formatKey}`);
-            return null;
+        const generatedFile = path.join(tempDir, 'audio.mp3');
+        if (!fs.existsSync(generatedFile)) {
+            throw new Error(`TTS did not produce output file at ${generatedFile}`);
         }
 
-        await tts.setMetadata(TTS_CONFIG.VOICE, format);
+        // Move to final location
+        fs.renameSync(generatedFile, outputPath);
 
-        const audioDirName = `intro-${Date.now()}`;
-        const audioDirPath = path.join(PATHS.PUBLIC_DIR, audioDirName);
+        // Read exact MP3 duration
+        const durationSec = await getMP3Duration(outputPath);
+        const fps = 60;
+        // Add a small buffer (0.5s) to prevent audio clipping at the end
+        const durationInFrames = Math.ceil((durationSec + 0.5) * fps);
 
-        fs.mkdirSync(audioDirPath, { recursive: true });
+        const stat = fs.statSync(outputPath);
+        console.log(`[TTS] Generated: ${path.basename(outputPath)} (${(stat.size / 1024).toFixed(1)} KB, ${durationSec.toFixed(2)}s → ${durationInFrames} frames)`);
 
-        console.log(`[TTS] Generating intro voiceover in: ${audioDirName}`);
-        await tts.toFile(audioDirPath, introText);
-
-        const audioUrl = `http://localhost:${port}/public/${audioDirName}/audio.mp3`;
-        console.log(`[TTS] Voiceover ready at ${audioUrl}`);
-
-        return audioUrl;
-    } catch (error) {
-        console.error('[TTS] Error generating voiceover:', error.message);
-        return null;
+        return {
+            filePath: outputPath,
+            durationSec,
+            durationInFrames,
+        };
+    } finally {
+        // Clean up temp dir
+        if (fs.existsSync(tempDir)) {
+            fs.rmSync(tempDir, { recursive: true, force: true });
+        }
     }
 }
 
-export { generateIntroAudio };
+/**
+ * Get the public-relative path for an audio file
+ */
+export function getPublicAudioPath(videoId, sceneId) {
+    return `audio/${videoId}_${sceneId}.mp3`;
+}
+
+/**
+ * Get the absolute path for an audio file
+ */
+export function getAbsoluteAudioPath(videoId, sceneId) {
+    return path.join(PUBLIC_DIR, 'audio', `${videoId}_${sceneId}.mp3`);
+}

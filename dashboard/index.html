@@ -1,0 +1,1333 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-Touch Content Factory</title>
+  <meta name="description" content="Automated Threat Intelligence Video Production Pipeline" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <style>
+    /* ═══════════════════════════════════════════ */
+    /* Design System — Cyberpunk Dark Theme       */
+    /* ═══════════════════════════════════════════ */
+    :root {
+      --bg-primary: #0a0e1a;
+      --bg-secondary: #111827;
+      --bg-card: rgba(17, 24, 39, 0.85);
+      --bg-hover: rgba(0, 255, 255, 0.05);
+      --border: rgba(0, 255, 255, 0.15);
+      --border-active: rgba(0, 255, 255, 0.4);
+      --text-primary: #e2e8f0;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --accent-cyan: #00ffff;
+      --accent-red: #ff003c;
+      --accent-orange: #ff6b35;
+      --accent-green: #00ff88;
+      --accent-purple: #a855f7;
+      --glow-cyan: 0 0 20px rgba(0, 255, 255, 0.3);
+      --glow-red: 0 0 20px rgba(255, 0, 60, 0.3);
+      --glow-green: 0 0 20px rgba(0, 255, 136, 0.3);
+      --radius: 12px;
+      --font-mono: 'JetBrains Mono', 'Courier New', monospace;
+      --font-sans: 'Inter', -apple-system, sans-serif;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Animated background grid */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background:
+        linear-gradient(rgba(0, 255, 255, 0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(0, 255, 255, 0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* ═══ Layout ═══ */
+    .app-container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+    }
+
+    .header h1 {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      background: linear-gradient(135deg, var(--accent-cyan), var(--accent-purple));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: 0.05em;
+    }
+
+    .header-subtitle {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-top: 4px;
+      font-family: var(--font-mono);
+    }
+
+    /* ═══ Buttons ═══ */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      background: var(--bg-secondary);
+      color: var(--text-primary);
+    }
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--accent-cyan);
+      background: var(--bg-hover);
+      box-shadow: var(--glow-cyan);
+      transform: translateY(-1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, rgba(0, 255, 255, 0.15), rgba(168, 85, 247, 0.15));
+      border-color: var(--accent-cyan);
+    }
+
+    .btn-danger {
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      border-color: var(--accent-red);
+      box-shadow: var(--glow-red);
+      background: rgba(255, 0, 60, 0.1);
+    }
+
+    .btn-success {
+      border-color: var(--accent-green);
+      color: var(--accent-green);
+    }
+
+    .btn-success:hover:not(:disabled) {
+      border-color: var(--accent-green);
+      box-shadow: var(--glow-green);
+      background: rgba(0, 255, 136, 0.1);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 12px;
+    }
+
+    .btn-icon {
+      padding: 6px 10px;
+    }
+
+    /* ═══ Cards ═══ */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .card-header h2 {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--accent-cyan);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .card-body {
+      padding: 20px;
+    }
+
+    /* ═══ Status Badges ═══ */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 20px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    .badge-draft {
+      background: rgba(100, 116, 139, 0.2);
+      color: var(--text-secondary);
+      border: 1px solid rgba(100, 116, 139, 0.3);
+    }
+
+    .badge-audio {
+      background: rgba(0, 255, 255, 0.1);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(0, 255, 255, 0.3);
+    }
+
+    .badge-rendering {
+      background: rgba(255, 107, 53, 0.15);
+      color: var(--accent-orange);
+      border: 1px solid rgba(255, 107, 53, 0.3);
+      animation: pulse-badge 1.5s infinite;
+    }
+
+    .badge-rendered {
+      background: rgba(0, 255, 136, 0.1);
+      color: var(--accent-green);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+    }
+
+    .badge-error {
+      background: rgba(255, 0, 60, 0.1);
+      color: var(--accent-red);
+      border: 1px solid rgba(255, 0, 60, 0.3);
+    }
+
+    @keyframes pulse-badge {
+
+      0%,
+      100% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.6;
+      }
+    }
+
+    /* ═══ Table ═══ */
+    .data-table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    .data-table th {
+      padding: 12px 16px;
+      text-align: left;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .data-table td {
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(0, 255, 255, 0.05);
+      font-size: 14px;
+    }
+
+    .data-table tr {
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+
+    .data-table tr:hover {
+      background: var(--bg-hover);
+    }
+
+    .data-table .title-cell {
+      font-weight: 500;
+      color: var(--text-primary);
+      max-width: 300px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .data-table .template-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--accent-purple);
+    }
+
+    .data-table .date-cell {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* ═══ Forms & Inputs ═══ */
+    .input,
+    .textarea,
+    select {
+      width: 100%;
+      padding: 10px 14px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      transition: border-color 0.2s;
+    }
+
+    .input:focus,
+    .textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent-cyan);
+      box-shadow: var(--glow-cyan);
+    }
+
+    .textarea {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.6;
+      resize: vertical;
+      min-height: 80px;
+    }
+
+    select {
+      cursor: pointer;
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2300ffff' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 12px center;
+    }
+
+    label {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+    }
+
+    /* ═══ Scene Cards ═══ */
+    .scene-card {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 12px;
+      transition: all 0.2s;
+      position: relative;
+    }
+
+    .scene-card:hover {
+      border-color: var(--border-active);
+    }
+
+    .scene-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    .scene-type-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .type-hook {
+      background: rgba(255, 0, 60, 0.15);
+      color: var(--accent-red);
+    }
+
+    .type-capability {
+      background: rgba(0, 255, 255, 0.15);
+      color: var(--accent-cyan);
+    }
+
+    .type-barchart {
+      background: rgba(0, 255, 255, 0.15);
+      color: var(--accent-cyan);
+    }
+
+    .type-infrastructure {
+      background: rgba(168, 85, 247, 0.15);
+      color: var(--accent-purple);
+    }
+
+    .type-cta {
+      background: rgba(0, 255, 136, 0.15);
+      color: var(--accent-green);
+    }
+
+    .scene-index {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      color: rgba(0, 255, 255, 0.15);
+      position: absolute;
+      top: 12px;
+      right: 16px;
+    }
+
+    .scene-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .scene-meta {
+      display: flex;
+      gap: 16px;
+      margin-top: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .scene-meta span {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    /* ═══ Action Bar ═══ */
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      padding: 16px 20px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(12px);
+      margin-bottom: 20px;
+    }
+
+    .action-bar-divider {
+      width: 1px;
+      height: 28px;
+      background: var(--border);
+    }
+
+    /* ═══ Toast Notifications ═══ */
+    .toast-container {
+      position: fixed;
+      top: 20px;
+      right: 20px;
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .toast {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 20px;
+      border-radius: 10px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      backdrop-filter: blur(16px);
+      animation: toast-in 0.3s ease-out;
+      max-width: 420px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+    }
+
+    .toast-info {
+      background: rgba(0, 255, 255, 0.1);
+      border: 1px solid rgba(0, 255, 255, 0.3);
+      color: var(--accent-cyan);
+    }
+
+    .toast-success {
+      background: rgba(0, 255, 136, 0.1);
+      border: 1px solid rgba(0, 255, 136, 0.3);
+      color: var(--accent-green);
+    }
+
+    .toast-error {
+      background: rgba(255, 0, 60, 0.1);
+      border: 1px solid rgba(255, 0, 60, 0.3);
+      color: var(--accent-red);
+    }
+
+    .toast-loading {
+      background: rgba(255, 107, 53, 0.1);
+      border: 1px solid rgba(255, 107, 53, 0.3);
+      color: var(--accent-orange);
+    }
+
+    @keyframes toast-in {
+      from {
+        transform: translateX(100%);
+        opacity: 0;
+      }
+
+      to {
+        transform: translateX(0);
+        opacity: 1;
+      }
+    }
+
+    /* ═══ Progress Bar ═══ */
+    .progress-bar {
+      height: 4px;
+      background: rgba(0, 255, 255, 0.1);
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--accent-cyan), var(--accent-purple));
+      transition: width 0.3s ease;
+    }
+
+    /* ═══ Modal ═══ */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      animation: fade-in 0.2s ease;
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      width: 90%;
+      max-width: 560px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal h3 {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--accent-cyan);
+      margin-bottom: 16px;
+    }
+
+    @keyframes fade-in {
+      from {
+        opacity: 0;
+      }
+
+      to {
+        opacity: 1;
+      }
+    }
+
+    /* ═══ Empty State ═══ */
+    .empty-state {
+      text-align: center;
+      padding: 80px 20px;
+      color: var(--text-muted);
+    }
+
+    .empty-state-icon {
+      font-size: 48px;
+      margin-bottom: 16px;
+    }
+
+    .empty-state p {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      margin-bottom: 20px;
+    }
+
+    /* ═══ Video Player ═══ */
+    .video-preview {
+      width: 100%;
+      max-width: 360px;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .video-preview video {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+
+    /* ═══ Utility ═══ */
+    .flex-between {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .gap-8 {
+      gap: 8px;
+    }
+
+    .gap-12 {
+      gap: 12px;
+    }
+
+    .mt-12 {
+      margin-top: 12px;
+    }
+
+    .mt-20 {
+      margin-top: 20px;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    /* Scanline overlay effect */
+    .scanline-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9998;
+      background: repeating-linear-gradient(0deg, transparent 0px, transparent 2px, rgba(0, 255, 255, 0.01) 2px, rgba(0, 255, 255, 0.01) 4px);
+    }
+  </style>
+</head>
+
+<body>
+  <div class="scanline-overlay"></div>
+  <div id="toast-container" class="toast-container"></div>
+
+  <div class="app-container" id="app">
+    <!-- Header -->
+    <header class="header">
+      <div>
+        <h1>⚡ ZERO-TOUCH CONTENT FACTORY</h1>
+        <div class="header-subtitle">Threat Intelligence Video Pipeline</div>
+      </div>
+      <div id="header-actions"></div>
+    </header>
+
+    <!-- Main content rendered by JS -->
+    <main id="main-content"></main>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════════════
+    // API Client
+    // ═══════════════════════════════════════════
+    const API_BASE = 'http://localhost:4000';
+
+    const api = {
+      async getVideos() {
+        const res = await fetch(`${API_BASE}/api/videos`);
+        return res.json();
+      },
+      async getVideo(id) {
+        const res = await fetch(`${API_BASE}/api/videos/${id}`);
+        return res.json();
+      },
+      async updateVideo(id, data) {
+        const res = await fetch(`${API_BASE}/api/videos/${id}`, {
+          method: 'PUT', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        });
+        return res.json();
+      },
+      async deleteVideo(id) {
+        await fetch(`${API_BASE}/api/videos/${id}`, { method: 'DELETE' });
+      },
+      async generateScript(input, title) {
+        const res = await fetch(`${API_BASE}/api/videos/generate-script`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ input, title }),
+        });
+        return res.json();
+      },
+      async generateAudio(id) {
+        const res = await fetch(`${API_BASE}/api/videos/${id}/generate-audio`, { method: 'POST' });
+        return res.json();
+      },
+      async renderVideo(id) {
+        const res = await fetch(`${API_BASE}/api/videos/${id}/render`, { method: 'POST' });
+        return res.json();
+      },
+      subscribeSSE(id, handlers) {
+        const es = new EventSource(`${API_BASE}/api/videos/${id}/events`);
+        for (const [event, fn] of Object.entries(handlers)) {
+          es.addEventListener(event, (e) => fn(JSON.parse(e.data)));
+        }
+        es.onerror = () => { es.close(); };
+        return es;
+      },
+    };
+
+    // ═══════════════════════════════════════════
+    // Toast System
+    // ═══════════════════════════════════════════
+    function showToast(message, type = 'info', duration = 4000) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const icons = { info: '💡', success: '✅', error: '❌', loading: '⏳' };
+      toast.className = `toast toast-${type}`;
+      toast.innerHTML = `<span>${icons[type] || '💡'}</span><span>${message}</span>`;
+      container.appendChild(toast);
+      if (duration > 0) setTimeout(() => toast.remove(), duration);
+      return toast;
+    }
+
+    // ═══════════════════════════════════════════
+    // State
+    // ═══════════════════════════════════════════
+    let currentView = 'list';
+    let currentVideoId = null;
+    let currentVideo = null;
+    let sseConnection = null;
+
+    // ═══════════════════════════════════════════
+    // Router
+    // ═══════════════════════════════════════════
+    function navigate(view, videoId = null) {
+      if (sseConnection) { sseConnection.close(); sseConnection = null; }
+      currentView = view;
+      currentVideoId = videoId;
+      render();
+    }
+
+    async function render() {
+      const main = document.getElementById('main-content');
+      const headerActions = document.getElementById('header-actions');
+
+      if (currentView === 'list') {
+        headerActions.innerHTML = `<button class="btn btn-primary" onclick="openGenerateModal()">✨ New AI Video</button>`;
+        await renderListView(main);
+      } else if (currentView === 'editor') {
+        headerActions.innerHTML = `<button class="btn btn-sm" onclick="navigate('list')">← Back to List</button>`;
+        await renderEditorView(main);
+      }
+    }
+
+    // ═══════════════════════════════════════════
+    // List View
+    // ═══════════════════════════════════════════
+    async function renderListView(container) {
+      try {
+        const videos = await api.getVideos();
+
+        if (videos.length === 0) {
+          container.innerHTML = `
+            <div class="card">
+              <div class="empty-state">
+                <div class="empty-state-icon">🎬</div>
+                <p>No videos yet. Create your first AI-powered video!</p>
+                <button class="btn btn-primary" onclick="openGenerateModal()">✨ Generate First Video</button>
+              </div>
+            </div>`;
+          return;
+        }
+
+        container.innerHTML = `
+          <div class="card">
+            <div class="card-header">
+              <h2>📹 Video Library</h2>
+              <span style="font-family:var(--font-mono);font-size:12px;color:var(--text-muted)">${videos.length} videos</span>
+            </div>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Title</th>
+                  <th>Template</th>
+                  <th>Scenes</th>
+                  <th>Status</th>
+                  <th>Created</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${videos.map(v => `
+                  <tr onclick="navigate('editor', '${v.id}')">
+                    <td class="title-cell">${escapeHtml(v.title)}</td>
+                    <td class="template-cell">${v.template_type}</td>
+                    <td>${v.scenes.length} scenes</td>
+                    <td>${statusBadge(v.status)}</td>
+                    <td class="date-cell">${new Date(v.created_at).toLocaleDateString('vi-VN')}</td>
+                    <td>
+                      <div style="display:flex;gap:4px" onclick="event.stopPropagation()">
+                        <button class="btn btn-sm btn-icon" onclick="navigate('editor','${v.id}')" title="Edit">✏️</button>
+                        <button class="btn btn-sm btn-icon btn-danger" onclick="deleteVideo('${v.id}')" title="Delete">🗑️</button>
+                        ${v.video_url ? `<a href="${API_BASE}${v.video_url}" target="_blank" class="btn btn-sm btn-icon btn-success" title="Download">⬇️</a>` : ''}
+                      </div>
+                    </td>
+                  </tr>
+                `).join('')}
+              </tbody>
+            </table>
+          </div>`;
+      } catch (err) {
+        container.innerHTML = `<div class="card card-body"><p style="color:var(--accent-red)">Error loading videos: ${err.message}</p></div>`;
+      }
+    }
+
+    // ═══════════════════════════════════════════
+    // Editor View
+    // ═══════════════════════════════════════════
+    async function renderEditorView(container) {
+      try {
+        currentVideo = await api.getVideo(currentVideoId);
+        const v = currentVideo;
+
+        container.innerHTML = `
+          <!-- Action Bar -->
+          <div class="action-bar">
+            <button class="btn btn-primary" onclick="openGenerateScriptForVideo()" ${v.status === 'Rendering' ? 'disabled' : ''}>
+              ✨ AI Generate Script
+            </button>
+            <div class="action-bar-divider"></div>
+            <button class="btn" onclick="generateAudio()" ${v.status === 'Rendering' ? 'disabled' : ''}>
+              🎙️ Generate Voiceover
+            </button>
+            <div class="action-bar-divider"></div>
+            <button class="btn btn-success" onclick="renderVideo()" ${v.status !== 'Audio_Ready' ? 'disabled' : ''} title="${v.status !== 'Audio_Ready' ? 'Generate audio first' : 'Start rendering'}">
+              🎬 Render Video
+            </button>
+            <div style="flex:1"></div>
+            <span>${statusBadge(v.status)}</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 340px;gap:20px;align-items:start">
+            <!-- Left: Scenes Editor -->
+            <div>
+              <!-- Video Info -->
+              <div class="card" style="margin-bottom:20px">
+                <div class="card-body">
+                  <div style="display:grid;grid-template-columns:1fr 200px;gap:16px">
+                    <div>
+                      <label>Video Title</label>
+                      <input class="input" id="video-title" value="${escapeHtml(v.title)}" onchange="updateTitle()" />
+                    </div>
+                    <div>
+                      <label>Template</label>
+                      <select id="video-template" onchange="updateTemplate()">
+                        <option value="ThreatReport" ${v.template_type === 'ThreatReport' ? 'selected' : ''}>🛡️ Threat Report</option>
+                        <option value="CodeRoast" ${v.template_type === 'CodeRoast' ? 'selected' : ''}>🔥 Code Roast</option>
+                        <option value="TechNews" ${v.template_type === 'TechNews' ? 'selected' : ''}>📰 Tech News</option>
+                      </select>
+                    </div>
+                  </div>
+                  <div style="display:grid;grid-template-columns:1fr 180px;gap:16px;margin-top:16px">
+                    <div>
+                      <label>Badge Text</label>
+                      <input class="input" id="badge-text" value="${escapeHtml(v.badge?.text || 'ALERT')}" onchange="updateBadge()" placeholder="e.g. CRITICAL THREAT" />
+                    </div>
+                    <div>
+                      <label>Badge Theme</label>
+                      <select id="badge-theme" onchange="updateBadge()">
+                        <option value="danger" ${v.badge?.theme === 'danger' ? 'selected' : ''}>🔴 Danger</option>
+                        <option value="warning" ${v.badge?.theme === 'warning' ? 'selected' : ''}>🟡 Warning</option>
+                        <option value="info" ${v.badge?.theme === 'info' ? 'selected' : ''}>🔵 Info</option>
+                        <option value="success" ${v.badge?.theme === 'success' ? 'selected' : ''}>🟢 Success</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Scenes -->
+              <div class="card">
+                <div class="card-header">
+                  <h2>🎞️ Dynamic Scenes (${v.scenes.length})</h2>
+                  <button class="btn btn-sm" onclick="addScene()">+ Add Scene</button>
+                </div>
+                <div class="card-body" id="scenes-container">
+                  ${v.scenes.map((s, i) => renderSceneCard(s, i)).join('')}
+                  ${v.scenes.length === 0 ? '<div class="empty-state"><p>No scenes. Use AI Generate or add manually.</p></div>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right: Preview & Info -->
+            <div>
+              ${v.video_url ? `
+                <div class="card" style="margin-bottom:20px">
+                  <div class="card-header"><h2>🎬 Preview</h2></div>
+                  <div class="card-body" style="display:flex;justify-content:center">
+                    <div class="video-preview">
+                      <video controls src="${API_BASE}${v.video_url}" poster="">
+                        Your browser does not support video playback.
+                      </video>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="card" style="margin-bottom:20px">
+                <div class="card-header"><h2>📊 Stats</h2></div>
+                <div class="card-body">
+                  <div style="display:grid;gap:12px">
+                    <div class="flex-between">
+                      <span style="font-size:13px;color:var(--text-muted)">Total Scenes</span>
+                      <span style="font-family:var(--font-mono);color:var(--accent-cyan)">${v.scenes.length}</span>
+                    </div>
+                    <div class="flex-between">
+                      <span style="font-size:13px;color:var(--text-muted)">Total Duration</span>
+                      <span style="font-family:var(--font-mono);color:var(--accent-cyan)">${(v.scenes.reduce((a, s) => a + (s.durationInFrames || 300), 0) / 60).toFixed(1)}s</span>
+                    </div>
+                    <div class="flex-between">
+                      <span style="font-size:13px;color:var(--text-muted)">Audio Ready</span>
+                      <span style="font-family:var(--font-mono);color:${v.scenes.some(s => s.audioUrl) ? 'var(--accent-green)' : 'var(--text-muted)'}">${v.scenes.filter(s => s.audioUrl).length}/${v.scenes.length}</span>
+                    </div>
+                    <div class="flex-between">
+                      <span style="font-size:13px;color:var(--text-muted)">Total Words</span>
+                      <span style="font-family:var(--font-mono);color:${countWords(v.scenes) > 150 ? 'var(--accent-red)' : 'var(--accent-green)'}">${countWords(v.scenes)}/150</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Render Progress -->
+              <div class="card hidden" id="progress-card">
+                <div class="card-header"><h2>⚙️ Progress</h2></div>
+                <div class="card-body">
+                  <div id="progress-message" style="font-family:var(--font-mono);font-size:13px;color:var(--text-secondary)">Waiting...</div>
+                  <div class="progress-bar mt-12">
+                    <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+
+        // If rendering or generating audio, subscribe to SSE
+        if (['Rendering', 'Generating'].includes(v.status)) {
+          subscribeToProgress();
+        }
+      } catch (err) {
+        container.innerHTML = `<div class="card card-body"><p style="color:var(--accent-red)">Error loading video: ${err.message}</p></div>`;
+      }
+    }
+
+    function renderSceneCard(scene, index) {
+      const typeClass = `type-${scene.type}`;
+      const hasMetrics = scene.data?.metrics && Array.isArray(scene.data.metrics);
+      const hasBullets = scene.data?.bullet_points && Array.isArray(scene.data.bullet_points);
+      const isCapability = scene.type === 'capability';
+      return `
+        <div class="scene-card" id="scene-${scene.id}">
+          <div class="scene-index">#${index + 1}</div>
+          <div class="scene-header">
+            <div style="display:flex;align-items:center;gap:8px">
+              <select class="scene-type-badge ${typeClass}" style="background:none;border:none;cursor:pointer;padding:3px 6px"
+                      onchange="updateSceneType('${scene.id}', this.value)">
+                <option value="hook" ${scene.type === 'hook' ? 'selected' : ''}>🎯 Hook</option>
+                <option value="capability" ${scene.type === 'capability' ? 'selected' : ''}>📊 Capability</option>
+                <option value="barchart" ${scene.type === 'barchart' ? 'selected' : ''}>📈 Barchart</option>
+                <option value="infrastructure" ${scene.type === 'infrastructure' ? 'selected' : ''}>🏗️ Infrastructure</option>
+                <option value="cta" ${scene.type === 'cta' ? 'selected' : ''}>📢 CTA</option>
+              </select>
+            </div>
+            <div class="scene-actions">
+              ${index > 0 ? `<button class="btn btn-sm btn-icon" onclick="moveScene(${index}, -1)" title="Move up">↑</button>` : ''}
+              ${index < currentVideo.scenes.length - 1 ? `<button class="btn btn-sm btn-icon" onclick="moveScene(${index}, 1)" title="Move down">↓</button>` : ''}
+              <button class="btn btn-sm btn-icon btn-danger" onclick="removeScene(${index})" title="Remove">×</button>
+            </div>
+          </div>
+          <label>Narration Text</label>
+          <textarea class="textarea" rows="3" onchange="updateSceneText('${scene.id}', this.value)">${escapeHtml(scene.text)}</textarea>
+          ${(scene.type === 'barchart' || (isCapability && hasMetrics)) ? `
+            <div class="mt-12">
+              <label>Metrics Data (JSON)</label>
+              <textarea class="textarea" rows="3" onchange="updateSceneData('${scene.id}', 'metrics', this.value)" style="font-size:12px">${JSON.stringify(scene.data?.metrics || [], null, 2)}</textarea>
+            </div>
+          ` : ''}
+          ${(isCapability && hasBullets) || (isCapability && !hasMetrics && !hasBullets) ? `
+            <div class="mt-12">
+              <label>Bullet Points</label>
+              <div id="bullets-${scene.id}">
+                ${(scene.data?.bullet_points || []).map((bp, bi) => `
+                  <div style="display:flex;gap:8px;margin-bottom:6px;align-items:center">
+                    <span style="color:var(--accent-cyan);font-size:12px">▶</span>
+                    <input class="input" value="${escapeHtml(bp)}" onchange="updateBulletPoint('${scene.id}', ${bi}, this.value)" style="flex:1" />
+                    <button class="btn btn-sm btn-icon btn-danger" onclick="removeBulletPoint('${scene.id}', ${bi})" title="Remove">×</button>
+                  </div>
+                `).join('')}
+                <button class="btn btn-sm" onclick="addBulletPoint('${scene.id}')" style="margin-top:4px">+ Add Point</button>
+              </div>
+            </div>
+          ` : ''}
+          ${scene.type === 'infrastructure' ? `
+            <div class="mt-12">
+              <label>Entities (comma-separated)</label>
+              <input class="input" value="${(scene.data?.entities || []).join(', ')}" onchange="updateSceneEntities('${scene.id}', this.value)" />
+            </div>
+          ` : ''}
+          <div class="scene-meta">
+            <span>⏱ ${(scene.durationInFrames / 60).toFixed(1)}s (${scene.durationInFrames}f)</span>
+            <span>${scene.audioUrl ? '🔊 Audio ready' : '🔇 No audio'}</span>
+          </div>
+        </div>`;
+    }
+
+    // ═══════════════════════════════════════════
+    // Actions
+    // ═══════════════════════════════════════════
+    function openGenerateModal() {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.innerHTML = `
+        <div class="modal">
+          <h3>✨ AI Script Generation</h3>
+          <label>Video Title</label>
+          <input class="input" id="gen-title" placeholder="e.g. Threat Report #42" style="margin-bottom:16px" />
+          <label>Article URL or Raw Text</label>
+          <textarea class="textarea" id="gen-input" rows="5" placeholder="Paste article URL or text about a cybersecurity threat..."></textarea>
+          <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px">
+            <button class="btn" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
+            <button class="btn btn-primary" onclick="doGenerate()">✨ Generate</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+    }
+
+    async function doGenerate() {
+      const input = document.getElementById('gen-input').value.trim();
+      const title = document.getElementById('gen-title').value.trim();
+      if (!input) { showToast('Please enter article text or URL', 'error'); return; }
+
+      document.querySelector('.modal-overlay')?.remove();
+      const t = showToast('Generating script with AI...', 'loading', 0);
+
+      try {
+        const video = await api.generateScript(input, title);
+        t.remove();
+        showToast(`Script generated: ${video.scenes.length} scenes`, 'success');
+        navigate('editor', video.id);
+      } catch (err) {
+        t.remove();
+        showToast('Script generation failed: ' + err.message, 'error');
+      }
+    }
+
+    async function openGenerateScriptForVideo() {
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      overlay.innerHTML = `
+        <div class="modal">
+          <h3>✨ Re-generate Script</h3>
+          <p style="color:var(--text-muted);font-size:13px;margin-bottom:16px">⚠️ This will replace current scenes.</p>
+          <label>Article URL or Raw Text</label>
+          <textarea class="textarea" id="regen-input" rows="5" placeholder="Paste new article text..."></textarea>
+          <div style="display:flex;gap:12px;justify-content:flex-end;margin-top:20px">
+            <button class="btn" onclick="this.closest('.modal-overlay').remove()">Cancel</button>
+            <button class="btn btn-primary" onclick="doRegenerate()">✨ Generate</button>
+          </div>
+        </div>`;
+      document.body.appendChild(overlay);
+    }
+
+    async function doRegenerate() {
+      const input = document.getElementById('regen-input').value.trim();
+      if (!input) { showToast('Please enter text', 'error'); return; }
+
+      document.querySelector('.modal-overlay')?.remove();
+      const t = showToast('Re-generating script...', 'loading', 0);
+
+      try {
+        const tempVideo = await api.generateScript(input, currentVideo.title);
+        // Update current video's scenes, badge, and entities with the new ones
+        await api.updateVideo(currentVideoId, {
+          scenes: tempVideo.scenes,
+          badge: tempVideo.badge,
+          entities: tempVideo.entities,
+        });
+        // Delete the temp video
+        await api.deleteVideo(tempVideo.id);
+        t.remove();
+        showToast('Script re-generated!', 'success');
+        renderEditorView(document.getElementById('main-content'));
+      } catch (err) {
+        t.remove();
+        showToast('Re-generation failed: ' + err.message, 'error');
+      }
+    }
+
+    async function generateAudio() {
+      showToast('Starting audio generation...', 'loading', 3000);
+      try {
+        await api.generateAudio(currentVideoId);
+        subscribeToProgress();
+      } catch (err) {
+        showToast('Audio generation failed: ' + err.message, 'error');
+      }
+    }
+
+    async function renderVideo() {
+      showToast('Starting video render...', 'loading', 3000);
+      try {
+        await api.renderVideo(currentVideoId);
+        subscribeToProgress();
+      } catch (err) {
+        showToast('Render failed: ' + err.message, 'error');
+      }
+    }
+
+    function subscribeToProgress() {
+      if (sseConnection) sseConnection.close();
+
+      const progressCard = document.getElementById('progress-card');
+      const progressMsg = document.getElementById('progress-message');
+      const progressFill = document.getElementById('progress-fill');
+      if (progressCard) progressCard.classList.remove('hidden');
+
+      sseConnection = api.subscribeSSE(currentVideoId, {
+        audio_start(d) { progressMsg.textContent = `Generating ${d.total} audio files...`; progressFill.style.width = '5%'; },
+        audio_progress(d) {
+          progressMsg.textContent = d.message;
+          progressFill.style.width = `${(d.index / d.total) * 90}%`;
+        },
+        audio_complete(d) {
+          progressMsg.textContent = '✅ All audio ready!';
+          progressFill.style.width = '100%';
+          showToast('Audio generation complete!', 'success');
+          setTimeout(() => renderEditorView(document.getElementById('main-content')), 1000);
+        },
+        audio_error(d) {
+          progressMsg.textContent = `❌ Error: ${d.error}`;
+          showToast('Audio error: ' + d.error, 'error');
+        },
+        render_start(d) { progressMsg.textContent = d.message; progressFill.style.width = '10%'; },
+        render_progress(d) {
+          progressMsg.textContent = `${d.phase}: ${d.progress}%`;
+          progressFill.style.width = `${d.progress}%`;
+        },
+        render_complete(d) {
+          progressMsg.textContent = '✅ Video rendered!';
+          progressFill.style.width = '100%';
+          showToast('Video rendered successfully!', 'success');
+          setTimeout(() => renderEditorView(document.getElementById('main-content')), 1000);
+        },
+        render_error(d) {
+          progressMsg.textContent = `❌ Error: ${d.error}`;
+          showToast('Render error: ' + d.error, 'error');
+        },
+      });
+    }
+
+    // ═══════════════════════════════════════════
+    // Scene Mutations
+    // ═══════════════════════════════════════════
+    async function updateTitle() {
+      const title = document.getElementById('video-title').value;
+      await api.updateVideo(currentVideoId, { title });
+    }
+
+    async function updateTemplate() {
+      const template_type = document.getElementById('video-template').value;
+      await api.updateVideo(currentVideoId, { template_type });
+    }
+
+    async function updateSceneText(sceneId, text) {
+      const scenes = currentVideo.scenes.map(s => s.id === sceneId ? { ...s, text } : s);
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+    }
+
+    async function updateSceneType(sceneId, type) {
+      const scenes = currentVideo.scenes.map(s => s.id === sceneId ? { ...s, type } : s);
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+      renderEditorView(document.getElementById('main-content'));
+    }
+
+    async function updateSceneData(sceneId, dataKey, jsonStr) {
+      try {
+        const parsed = JSON.parse(jsonStr);
+        const scenes = currentVideo.scenes.map(s =>
+          s.id === sceneId ? { ...s, data: { ...s.data, [dataKey]: parsed } } : s
+        );
+        await api.updateVideo(currentVideoId, { scenes });
+        currentVideo.scenes = scenes;
+      } catch (e) {
+        showToast('Invalid JSON', 'error');
+      }
+    }
+
+    async function updateBadge() {
+      const text = document.getElementById('badge-text').value;
+      const theme = document.getElementById('badge-theme').value;
+      await api.updateVideo(currentVideoId, { badge: { text, theme } });
+    }
+
+    async function updateBulletPoint(sceneId, index, value) {
+      const scenes = currentVideo.scenes.map(s => {
+        if (s.id !== sceneId) return s;
+        const bullets = [...(s.data?.bullet_points || [])];
+        bullets[index] = value;
+        return { ...s, data: { ...s.data, bullet_points: bullets } };
+      });
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+    }
+
+    async function addBulletPoint(sceneId) {
+      const scenes = currentVideo.scenes.map(s => {
+        if (s.id !== sceneId) return s;
+        const bullets = [...(s.data?.bullet_points || []), ''];
+        return { ...s, data: { ...s.data, bullet_points: bullets } };
+      });
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+      renderEditorView(document.getElementById('main-content'));
+    }
+
+    async function removeBulletPoint(sceneId, index) {
+      const scenes = currentVideo.scenes.map(s => {
+        if (s.id !== sceneId) return s;
+        const bullets = (s.data?.bullet_points || []).filter((_, i) => i !== index);
+        return { ...s, data: { ...s.data, bullet_points: bullets } };
+      });
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+      renderEditorView(document.getElementById('main-content'));
+    }
+
+    async function updateSceneEntities(sceneId, csv) {
+      const entities = csv.split(',').map(e => e.trim()).filter(Boolean);
+      const scenes = currentVideo.scenes.map(s =>
+        s.id === sceneId ? { ...s, data: { ...s.data, entities } } : s
+      );
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+    }
+
+    async function addScene() {
+      const newScene = {
+        id: `s${Date.now()}`,
+        type: 'hook',
+        text: '',
+        audioUrl: null,
+        durationInFrames: 300,
+        data: {},
+      };
+      const scenes = [...currentVideo.scenes, newScene];
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+      renderEditorView(document.getElementById('main-content'));
+    }
+
+    async function removeScene(index) {
+      const scenes = currentVideo.scenes.filter((_, i) => i !== index);
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+      renderEditorView(document.getElementById('main-content'));
+    }
+
+    async function moveScene(index, direction) {
+      const scenes = [...currentVideo.scenes];
+      const target = index + direction;
+      [scenes[index], scenes[target]] = [scenes[target], scenes[index]];
+      await api.updateVideo(currentVideoId, { scenes });
+      currentVideo.scenes = scenes;
+      renderEditorView(document.getElementById('main-content'));
+    }
+
+    async function deleteVideo(id) {
+      if (!confirm('Delete this video?')) return;
+      try {
+        await api.deleteVideo(id);
+        showToast('Video deleted', 'success');
+        navigate('list');
+      } catch (err) {
+        showToast('Delete failed: ' + err.message, 'error');
+      }
+    }
+
+    // ═══════════════════════════════════════════
+    // Helpers
+    // ═══════════════════════════════════════════
+    function statusBadge(status) {
+      const map = {
+        Draft: 'badge-draft',
+        Audio_Ready: 'badge-audio',
+        Rendering: 'badge-rendering',
+        Rendered: 'badge-rendered',
+        Render_Error: 'badge-error',
+      };
+      const icons = { Draft: '📝', Audio_Ready: '🔊', Rendering: '⚙️', Rendered: '✅', Render_Error: '❌' };
+      return `<span class="badge ${map[status] || 'badge-draft'}">${icons[status] || '📝'} ${status}</span>`;
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function countWords(scenes) {
+      return scenes.reduce((acc, s) => acc + (s.text || '').split(/\s+/).filter(Boolean).length, 0);
+    }
+
+    // ═══════════════════════════════════════════
+    // Init
+    // ═══════════════════════════════════════════
+    render();
+  </script>
+</body>
+
+</html>

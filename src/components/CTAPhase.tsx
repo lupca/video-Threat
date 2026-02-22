@@ -217,7 +217,7 @@ export const CTAPhase: React.FC<{ data: ThreatData }> = ({ data }) => {
                         textShadow: `0 0 8px ${data.severity > 90 ? "#FF003C" : "#00FFFF"}`,
                     }}
                 >
-                    ⚠ MỨC ĐỘ NGUY HIỂM: {data.severity}/100
+                    ⚠ SEVERITY: {data.severity}/100
                 </span>
             </div>
 

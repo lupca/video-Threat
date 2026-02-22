@@ -104,7 +104,7 @@ export const InfrastructurePhase: React.FC<InfrastructurePhaseProps> = ({
                     }),
                 }}
             >
-                ◆ HẠ TẦNG LÂY NHIỄM
+                ◆ Infection infrastructure
             </div>
 
             <svg width={WIDTH} height={HEIGHT} style={{ overflow: "visible" }}>

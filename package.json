@@ -5,18 +5,27 @@
   "repository": {},
   "license": "UNLICENSED",
   "private": true,
+  "type": "module",
   "dependencies": {
+    "@remotion/bundler": "^4.0.427",
     "@remotion/cli": "4.0.427",
+    "@remotion/media-utils": "4.0.427",
+    "@remotion/renderer": "^4.0.427",
     "@remotion/tailwind-v4": "4.0.427",
     "@types/d3": "^7.4.3",
+    "better-sqlite3": "^12.6.2",
+    "cors": "^2.8.6",
     "d3": "^7.9.0",
     "echarts": "^6.0.0",
     "echarts-for-react": "^3.0.6",
+    "express": "^5.2.1",
+    "mp3-duration": "^1.1.0",
     "msedge-tts": "^2.0.4",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "remotion": "4.0.427",
-    "tailwindcss": "4.0.0"
+    "tailwindcss": "4.0.0",
+    "uuid": "^13.0.0"
   },
   "devDependencies": {
     "@remotion/eslint-config-flat": "4.0.427",
@@ -30,6 +39,7 @@
     "dev": "remotion studio",
     "build": "remotion bundle",
     "render": "node scripts/render-auto.js",
+    "server": "node server/server.js",
     "upgrade": "remotion upgrade",
     "lint": "eslint src && tsc"
   },
