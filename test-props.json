@@ -1,0 +1,48 @@
+{
+  "metadata": {
+    "title": "Báo cáo hiểm họa đây này ",
+    "hook": "Lý do số 1 khiến bạn bị mất tài khoản quảng cáo ngay lúc này."
+  },
+  "severity": 95,
+  "entities": [
+    "UNC6229",
+    "RotBot",
+    "XClient",
+    "Victim_Agency"
+  ],
+  "metrics": [
+    {
+      "time": "T1",
+      "losses": 5000,
+      "scans": 1200
+    },
+    {
+      "time": "T2",
+      "losses": 20000,
+      "scans": 15000
+    },
+    {
+      "time": "T3",
+      "losses": 85000,
+      "scans": 42000
+    },
+    {
+      "time": "T4",
+      "losses": 200000,
+      "scans": 98000
+    }
+  ],
+  "cta": "Áp dụng 5 Luôn 5 Không ngay lập tức!",
+  "voiceovers": {
+    "hook": "Lý do số 1 khiến bạn bị mất tài khoản quảng cáo ngay lúc này. Phân tích chiến dịch UNC 62 29.",
+    "capability": "Thiệt hại ghi nhận đã tăng vọt lên 20 nghìn tỷ đồng chỉ trong thời gian ngắn.",
+    "infrastructure": "Hệ thống lây nhiễm bắt đầu từ các bài đăng giả mạo, thả mã độc RotBot và XClient vào máy nạn nhân.",
+    "cta": "Hãy áp dụng nguyên tắc 5 Luôn 5 Không của cục An toàn thông tin ngay lập tức."
+  },
+  "audioPaths": {
+    "hook": "audio/threatData/hook.mp3",
+    "capability": "audio/threatData/capability.mp3",
+    "infrastructure": "audio/threatData/infrastructure.mp3",
+    "cta": "audio/threatData/cta.mp3"
+  }
+}

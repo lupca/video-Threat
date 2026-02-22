@@ -1,0 +1,139 @@
+/* ====================================================
+   GLITCH KINEMATICS — Pure CSS RGB Channel Split
+   No GIFs. Uses ::before/::after + clip-path + translate
+   ==================================================== */
+
+/* --- Glitch Text Effect --- */
+.glitch-text {
+  position: relative;
+  display: inline-block;
+  color: #ffffff;
+  font-family: 'Courier New', 'Fira Code', monospace;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+  content: attr(data-text);
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Red Channel — shifts left */
+.glitch-text::before {
+  color: #FF003C;
+  z-index: -1;
+  animation: glitch-red 0.3s infinite linear alternate-reverse;
+}
+
+/* Cyan Channel — shifts right */
+.glitch-text::after {
+  color: #00FFFF;
+  z-index: -2;
+  animation: glitch-cyan 0.3s infinite linear alternate-reverse;
+}
+
+@keyframes glitch-red {
+  0%   { clip-path: inset(40% 0 20% 0); transform: translate(-4px, -2px); }
+  20%  { clip-path: inset(10% 0 60% 0); transform: translate(3px, 1px); }
+  40%  { clip-path: inset(70% 0 5% 0);  transform: translate(-2px, 3px); }
+  60%  { clip-path: inset(25% 0 45% 0); transform: translate(4px, -1px); }
+  80%  { clip-path: inset(55% 0 15% 0); transform: translate(-3px, 2px); }
+  100% { clip-path: inset(5% 0 80% 0);  transform: translate(2px, -3px); }
+}
+
+@keyframes glitch-cyan {
+  0%   { clip-path: inset(20% 0 40% 0); transform: translate(4px, 2px); }
+  20%  { clip-path: inset(60% 0 10% 0); transform: translate(-3px, -1px); }
+  40%  { clip-path: inset(5% 0 70% 0);  transform: translate(2px, -3px); }
+  60%  { clip-path: inset(45% 0 25% 0); transform: translate(-4px, 1px); }
+  80%  { clip-path: inset(15% 0 55% 0); transform: translate(3px, -2px); }
+  100% { clip-path: inset(80% 0 5% 0);  transform: translate(-2px, 3px); }
+}
+
+/* --- Glitch Container Effect (for blocks / panels) --- */
+.glitch-container {
+  position: relative;
+}
+
+.glitch-container::before,
+.glitch-container::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.glitch-container::before {
+  border: 2px solid #FF003C;
+  transform: translate(-3px, -2px);
+  opacity: 0.6;
+  animation: container-glitch-a 0.4s infinite linear alternate;
+}
+
+.glitch-container::after {
+  border: 2px solid #00FFFF;
+  transform: translate(3px, 2px);
+  opacity: 0.6;
+  animation: container-glitch-b 0.4s infinite linear alternate-reverse;
+}
+
+@keyframes container-glitch-a {
+  0%   { transform: translate(-3px, -2px); clip-path: inset(30% 0 30% 0); }
+  25%  { transform: translate(2px, 1px);   clip-path: inset(10% 0 60% 0); }
+  50%  { transform: translate(-1px, 3px);  clip-path: inset(50% 0 10% 0); }
+  75%  { transform: translate(3px, -1px);  clip-path: inset(20% 0 50% 0); }
+  100% { transform: translate(-2px, 2px);  clip-path: inset(60% 0 5% 0); }
+}
+
+@keyframes container-glitch-b {
+  0%   { transform: translate(3px, 2px);   clip-path: inset(50% 0 10% 0); }
+  25%  { transform: translate(-2px, -1px); clip-path: inset(20% 0 50% 0); }
+  50%  { transform: translate(1px, -3px);  clip-path: inset(60% 0 5% 0); }
+  75%  { transform: translate(-3px, 1px);  clip-path: inset(30% 0 30% 0); }
+  100% { transform: translate(2px, -2px);  clip-path: inset(5% 0 80% 0); }
+}
+
+/* --- Scanline overlay --- */
+.scanlines {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 100;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 2px,
+    rgba(0, 255, 255, 0.03) 2px,
+    rgba(0, 255, 255, 0.03) 4px
+  );
+}
+
+/* --- Glow utilities --- */
+.neon-glow-cyan {
+  text-shadow:
+    0 0 7px #00FFFF,
+    0 0 10px #00FFFF,
+    0 0 21px #00FFFF,
+    0 0 42px #0fa,
+    0 0 82px #0fa;
+}
+
+.neon-glow-red {
+  text-shadow:
+    0 0 7px #FF003C,
+    0 0 10px #FF003C,
+    0 0 21px #FF003C,
+    0 0 42px #FF003C,
+    0 0 82px #FF003C;
+}
