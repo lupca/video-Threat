@@ -49,6 +49,20 @@ export const CapabilityPhase: React.FC<CapabilityPhaseProps> = ({
         return <CyberList items={capData.bullet_points} />;
     }
 
+    // Empty data fallback (LLM missed both bullet_points and metrics)
+    if (!capData.bullet_points?.length && !capData.metrics?.length) {
+        // Render a CyberList with generic text to prevent blank screens
+        return (
+            <CyberList
+                items={[
+                    "Analyzing threat vectors...",
+                    "Tracing exposure paths...",
+                    "Evaluating system vulnerabilities...",
+                ]}
+            />
+        );
+    }
+
     // Normalize metrics to bar items
     const rawMetrics = capData.metrics || [];
     return <BarChartView metrics={rawMetrics} />;

@@ -28,76 +28,208 @@ BADGE RULES:
 
 SCENE RULES:
 - Each scene has: id, type, text (English narration), durationInFrames (default 300), data (object)
-- Scene types: "hook" (opening shock), "capability" (analysis/data), "infrastructure" (entity map), "cta" (call to action)
-- "capability" scenes: If the article has time-series data or numerical statistics → use data.metrics array [{label, value, color}]. If the article lists techniques/tactics/methods without clear numbers → use data.bullet_points array of 3 short strings.
-- "infrastructure" scenes MUST have data.entities array of strings.
+- Scene types: "hook" (opening shock), "barchart" (data visualization), "capability" (analysis/methods), "infrastructure" (entity map), "cta" (call to action)
+- "barchart" scenes: If the article has time-series data, comparisons, or numerical statistics → use type "barchart" with data.metrics array [{label, value, color}].
+- "capability" scenes: If the article lists techniques/tactics/methods without clear numbers → use type "capability". It MUST ALWAYS include a data.bullet_points array of EXACTLY 3 short strings summarizing the methods. Do not leave data empty.
+- "infrastructure" scenes: This scene plays a complex node animation that takes time to draw. The text narration here MUST be detailed and at least 20 words long so the scene doesn't cut off early. It MUST have data.entities array of strings.
 - Keep narration dramatic, concise, and in English.
 
 Example output with metrics:
-{"metadata":{"title":"Banking Trojan Surge","hook":"Your bank account is under attack RIGHT NOW."},"badge":{"text":"CRITICAL THREAT","theme":"danger"},"entities":["TrickBot","Emotet","APT28"],"scenes":[{"id":"s1","type":"hook","text":"A massive banking trojan campaign just hit 50 million accounts worldwide.","durationInFrames":300,"data":{}},{"id":"s2","type":"capability","text":"Losses skyrocketed in the last quarter...","durationInFrames":300,"data":{"metrics":[{"label":"Q1","value":5000,"color":"#FF003C"},{"label":"Q2","value":20000,"color":"#00FFFF"}]}},{"id":"s3","type":"infrastructure","text":"The infection chain starts with phishing emails...","durationInFrames":300,"data":{"entities":["TrickBot","C2 Server","Victim Bank"]}},{"id":"s4","type":"cta","text":"Enable two-factor authentication immediately!","durationInFrames":300,"data":{}}]}
+{"metadata":{"title":"Banking Trojan Surge","hook":"Your bank account is under attack RIGHT NOW."},"badge":{"text":"CRITICAL THREAT","theme":"danger"},"entities":["TrickBot","Emotet","APT28"],"scenes":[{"id":"s1","type":"hook","text":"A massive banking trojan campaign just hit 50 million accounts worldwide.","durationInFrames":300,"data":{}},{"id":"s2","type":"barchart","text":"Losses skyrocketed in the last quarter...","durationInFrames":300,"data":{"metrics":[{"label":"Q1","value":5000,"color":"#FF003C"},{"label":"Q2","value":20000,"color":"#00FFFF"}]}},{"id":"s3","type":"infrastructure","text":"The infection chain is highly organized, beginning with deceptive phishing emails that seamlessly trick unsuspecting users into unknowingly downloading the malicious payload into their secured corporate networks.","durationInFrames":480,"data":{"entities":["TrickBot","C2 Server","Victim Bank"]}},{"id":"s4","type":"cta","text":"Enable two-factor authentication immediately!","durationInFrames":300,"data":{}}]}
 
 Example output with bullet_points:
-{"metadata":{"title":"Telegram Scam Alert","hook":"Scammers are hijacking Telegram accounts."},"badge":{"text":"SCAM WARNING","theme":"warning"},"entities":["Telegram","SilverFox"],"scenes":[{"id":"s1","type":"hook","text":"A new scam is stealing your Telegram account in minutes.","durationInFrames":300,"data":{}},{"id":"s2","type":"capability","text":"Here's how they do it...","durationInFrames":300,"data":{"bullet_points":["Fake payment receipts sent via chat","Account takeover in under 5 minutes","Funds drained through crypto wallets"]}},{"id":"s3","type":"infrastructure","text":"The attack infrastructure spans multiple countries...","durationInFrames":300,"data":{"entities":["PhishKit","Telegram Bot","Crypto Mixer"]}},{"id":"s4","type":"cta","text":"Never share your verification code with anyone!","durationInFrames":300,"data":{}}]}`;
+{"metadata":{"title":"Telegram Scam Alert","hook":"Scammers are hijacking Telegram accounts."},"badge":{"text":"SCAM WARNING","theme":"warning"},"entities":["Telegram","SilverFox"],"scenes":[{"id":"s1","type":"hook","text":"A new scam is stealing your Telegram account in minutes.","durationInFrames":300,"data":{}},{"id":"s2","type":"capability","text":"Here's how they do it...","durationInFrames":300,"data":{"bullet_points":["Fake payment receipts sent via chat","Account takeover in under 5 minutes","Funds drained through crypto wallets"]}},{"id":"s3","type":"infrastructure","text":"The attack infrastructure spans multiple countries globally, utilizing a vast network of anonymous residential IP addresses and compromised servers to completely hide their persistent malicious activities from authorities.","durationInFrames":480,"data":{"entities":["PhishKit","Telegram Bot","Crypto Mixer"]}},{"id":"s4","type":"cta","text":"Never share your verification code with anyone!","durationInFrames":300,"data":{}}]}`;
 
 /**
- * Generate scenes via Ollama LLM
+ * Evaluator Agent (LLM) Request
  */
-export async function generateScript(input, onProgress) {
-    try {
-        if (onProgress) onProgress({ type: 'llm_start', message: 'Connecting to LLM...' });
+async function callLLMEvaluator(input, draftJson) {
+    const EVALUATOR_PROMPT = `You are a strict QA Evaluator for a Threat Intelligence video pipeline.
+Your job is to compare the Original Article with the Draft Video Script (JSON).
 
+CRITICAL RULES TO CHECK:
+1. DATA REPRESENTATION: If the Original Article contains clear numerical statistics, percentages, or time-series data related to the threat, the Draft JSON MUST include at least one scene of type "barchart" with a "data.metrics" array to visualize it.
+2. ACCURACY: The numbers, entity names, and facts in the JSON must exactly match the Original Article. NO HALLUCINATION.
+
+Original Article:
+${input}
+
+Draft Video Script:
+${JSON.stringify(draftJson, null, 2)}
+
+TASK:
+If the Draft Video Script follows all rules perfectly, reply EXACTLY with the word: "PASSED".
+If it violates any rules, reply with a short, stern list of the errors found (e.g. "ERROR: Article mentions 36,000 scans and 32% exploits but no barchart scene was used. You must add a barchart scene."). Do NOT rewrite the JSON for them, just list the errors.`;
+
+    try {
         const response = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 model: OLLAMA_MODEL,
-                prompt: `Analyze the following and generate a video script:\n\n${input}`,
-                system: SYSTEM_PROMPT,
+                prompt: EVALUATOR_PROMPT,
+                system: "You are a strict JSON validation and Fact-checking agent.",
                 stream: false,
-                options: { temperature: 0.7, num_predict: 2048 },
+                options: { temperature: 0.1, num_predict: 500 },
             }),
         });
 
-        if (!response.ok) {
-            throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
-        }
+        if (!response.ok) return "PASSED"; // Fallback to pass if evaluator fails
 
         const result = await response.json();
-        const text = result.response || '';
+        const text = (result.response || '').trim();
+        return text;
+    } catch (e) {
+        console.warn("[LLM] Evaluator LLM failed to run, bypassing:", e.message);
+        return "PASSED";
+    }
+}
 
-        if (onProgress) onProgress({ type: 'llm_parsing', message: 'Parsing LLM response...' });
+/**
+ * Structural Validation (Programmatic)
+ */
+function validateStructure(parsed) {
+    const errors = [];
+    if (!parsed) return ["Response is not a valid JSON object"];
+    if (!parsed.metadata || !parsed.metadata.title) errors.push('Missing metadata.title');
+    if (!parsed.badge || !parsed.badge.text) errors.push('Missing badge.text');
+    if (!Array.isArray(parsed.entities)) errors.push('entities must be an array');
+    if (!Array.isArray(parsed.scenes) || parsed.scenes.length === 0) {
+        errors.push('scenes must be a non-empty array');
+    } else {
+        parsed.scenes.forEach((scene, i) => {
+            if (!scene.type) errors.push(`Scene ${i} missing type`);
+            if (!scene.text) errors.push(`Scene ${i} missing text`);
 
-        // Extract JSON object from response (handle markdown code blocks)
-        const jsonMatch = text.match(/\{[\s\S]*\}/);
-        if (!jsonMatch) {
-            console.warn('[LLM] Could not parse JSON from response, falling back to mock');
-            console.warn('[LLM] Raw response:', text.substring(0, 500));
-            return generateMockScript(input);
+            if (scene.type === 'barchart') {
+                if (!scene.data || !Array.isArray(scene.data.metrics)) {
+                    errors.push(`Scene ${i} (barchart) MUST have data.metrics array`);
+                }
+            }
+            if (scene.type === 'capability') {
+                if (!scene.data || !Array.isArray(scene.data.bullet_points) || scene.data.bullet_points.length !== 3) {
+                    errors.push(`Scene ${i} (capability) MUST have data.bullet_points array of EXACTLY 3 strings`);
+                }
+            }
+            if (scene.type === 'infrastructure') {
+                if (!scene.data || !Array.isArray(scene.data.entities)) {
+                    errors.push(`Scene ${i} (infrastructure) MUST have data.entities array`);
+                }
+                const wordCount = (scene.text || '').split(/\s+/).filter(w => w.length > 0).length;
+                if (wordCount < 15) {
+                    errors.push(`Scene ${i} (infrastructure) text is too short. It MUST be at least 20 words long so the animation can finish. Currently: ${wordCount} words.`);
+                }
+            }
+        });
+    }
+    return errors;
+}
+
+/**
+ * Generate scenes via Ollama LLM with Evaluator Loop
+ */
+export async function generateScript(input, onProgress) {
+    const MAX_RETRIES = 3;
+    let currentPrompt = `Analyze the following and generate a video script:\n\n${input}`;
+
+    for (let attempt = 1; attempt <= MAX_RETRIES; attempt++) {
+        try {
+            if (onProgress) onProgress({
+                type: 'llm_start',
+                message: attempt === 1 ? 'Connecting to LLM...' : `Evaluator Agent requested rework (Attempt ${attempt}/${MAX_RETRIES})...`
+            });
+
+            const response = await fetch(`${OLLAMA_BASE_URL}/api/generate`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    model: OLLAMA_MODEL,
+                    prompt: currentPrompt,
+                    system: SYSTEM_PROMPT,
+                    stream: false,
+                    options: { temperature: 0.7, num_predict: 2048 },
+                }),
+            });
+
+            if (!response.ok) {
+                throw new Error(`Ollama API error: ${response.status} ${response.statusText}`);
+            }
+
+            const result = await response.json();
+            const text = result.response || '';
+
+            if (onProgress) onProgress({ type: 'llm_parsing', message: 'Evaluator Agent is verifying response...' });
+
+            // Extract JSON object from response (handle markdown code blocks)
+            const jsonMatch = text.match(/\{[\s\S]*\}/);
+            if (!jsonMatch) {
+                if (attempt < MAX_RETRIES) {
+                    console.warn(`[LLM] Evaluator: No JSON found (Attempt ${attempt})`);
+                    currentPrompt += `\n\nEVALUATOR AGENT FEEDBACK: Your previous response contained no JSON object. You MUST output ONLY a valid JSON object. Do not wrap it in explanation.`;
+                    continue;
+                }
+                throw new Error('Could not parse JSON from response after retries');
+            }
+
+            let parsed;
+            try {
+                parsed = JSON.parse(jsonMatch[0]);
+            } catch (e) {
+                if (attempt < MAX_RETRIES) {
+                    console.warn(`[LLM] Evaluator: JSON parse error (Attempt ${attempt}):`, e.message);
+                    currentPrompt += `\n\nEVALUATOR AGENT FEEDBACK: Your previous response had invalid JSON formatting (${e.message}). Please output correct JSON.`;
+                    continue;
+                }
+                throw new Error('Invalid JSON format');
+            }
+
+            // --- Evaluator Checks ---
+            // 1. Programmatic structure check
+            const structuralErrors = validateStructure(parsed);
+            if (structuralErrors.length > 0) {
+                if (attempt < MAX_RETRIES) {
+                    console.warn(`[LLM] Evaluator (Structural) found errors (Attempt ${attempt}):`, structuralErrors);
+                    currentPrompt += `\n\nEVALUATOR AGENT FEEDBACK: Your previous JSON response violated structural rules. Please fix the following errors:\n- ${structuralErrors.join('\n- ')}\n\nReturn the fully corrected JSON object ONLY.`;
+                    continue; // Retry LLM generation
+                } else {
+                    console.warn(`[LLM] Evaluator giving up after ${MAX_RETRIES} attempts. Proceeding with flawed data.`);
+                }
+            }
+
+            // 2. LLM validation check
+            if (onProgress) onProgress({ type: 'llm_verifying', message: 'Evaluator Agent is verifying content...' });
+            const llmEvalResult = await callLLMEvaluator(input, parsed);
+
+            if (llmEvalResult !== "PASSED" && attempt < MAX_RETRIES) {
+                console.warn(`[LLM] Evaluator (LLM) rejected draft (Attempt ${attempt}):`, llmEvalResult);
+                currentPrompt += `\n\nEVALUATOR AGENT FEEDBACK: ${llmEvalResult}\n\nRewrite the JSON to fix these issues. Return the fully corrected JSON object ONLY.`;
+                continue; // Retry LLM generation
+            }
+
+            // Normalize the result
+            const videoData = {
+                metadata: parsed.metadata || { title: 'Untitled', hook: '' },
+                badge: parsed.badge || { text: 'ALERT', theme: 'info' },
+                entities: parsed.entities || [],
+                scenes: (parsed.scenes || []).map((scene, i) => ({
+                    id: scene.id || `s${i + 1}`,
+                    type: scene.type || 'hook',
+                    text: scene.text || '',
+                    audioUrl: null,
+                    durationInFrames: scene.durationInFrames || 300,
+                    data: scene.data || {},
+                })),
+            };
+
+            return videoData;
+        } catch (err) {
+            console.error(`[LLM] Error on attempt ${attempt}:`, err.message);
+            if (attempt === MAX_RETRIES) {
+                console.log('[LLM] Falling back to mock script generator');
+                if (onProgress) onProgress({ type: 'llm_fallback', message: 'LLM failed validation, using mock data' });
+                return generateMockScript(input);
+            }
         }
-
-        const parsed = JSON.parse(jsonMatch[0]);
-
-        // Normalize the result
-        const videoData = {
-            metadata: parsed.metadata || { title: 'Untitled', hook: '' },
-            badge: parsed.badge || { text: 'ALERT', theme: 'info' },
-            entities: parsed.entities || [],
-            scenes: (parsed.scenes || []).map((scene, i) => ({
-                id: scene.id || `s${i + 1}`,
-                type: scene.type || 'hook',
-                text: scene.text || '',
-                audioUrl: null,
-                durationInFrames: scene.durationInFrames || 300,
-                data: scene.data || {},
-            })),
-        };
-
-        return videoData;
-    } catch (err) {
-        console.error('[LLM] Error:', err.message);
-        console.log('[LLM] Falling back to mock script generator');
-        if (onProgress) onProgress({ type: 'llm_fallback', message: 'LLM unreachable, using mock data' });
-        return generateMockScript(input);
     }
 }
 
@@ -125,7 +257,7 @@ function generateMockScript(input) {
             },
             {
                 id: 's2',
-                type: 'capability',
+                type: 'barchart',
                 text: 'Recorded losses have surged dramatically in just a short period of time.',
                 audioUrl: null,
                 durationInFrames: 300,
@@ -141,9 +273,9 @@ function generateMockScript(input) {
             {
                 id: 's3',
                 type: 'infrastructure',
-                text: 'The infection chain begins with fake social media posts spreading malware.',
+                text: 'The infection chain is highly organized and dangerous, beginning with highly targeted fake social media posts that trick users into inadvertently downloading malware into their sensitive secure networks.',
                 audioUrl: null,
-                durationInFrames: 300,
+                durationInFrames: 480,
                 data: {
                     entities: ['PhishBot', 'MalwareX', 'C2_Server', 'Victim_Network'],
                 },
